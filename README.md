@@ -1,81 +1,52 @@
-# compose-dev-env
-Example used to try a Compose application with Docker Dev Environments.
+# GBF 공략 도구
 
-This example is based on the `nginx-golang-mysql` sample of [`awesome-compose` repository](https://github.com/docker/awesome-compose/).
+그랑블루 판타지(Granblue Fantasy) 공략을 위한 프로젝트입니다.  
+**행동표(アクション表)** 를 단계별로 따라가며 프리퀘스트를 수행할 수 있습니다.
 
-## Compose sample application
-### Go server with an Nginx proxy and a MariaDB database
+## 기능
 
-Project structure:
+- **프리퀘스트 공략 목록** — 카테고리별 가이드 조회
+- **행동표 실행 모드** — 단계별 체크, 다음 단계 이동, 구간별 탭
+- **사전 준비 체크리스트** — 전투 전 확인 사항
+- **진행 저장** — 브라우저 localStorage에 자동 저장
+
+## 포함된 초기 공략
+
+| 공략 | 난이도 | 설명 |
+|------|--------|------|
+| 루시제로 프리퀘 | 극한 | 다크 랩처 제로 솔로 — 예조 해제 행동표 |
+| 장미봉오리 프리퀘 | 초급 | EX2 잡 해금 입문 |
+| 불의 시련 프리퀘 | 초급 | 불 속성 기본 연습 |
+
+## 실행 방법
+
+```bash
+docker-compose up -d --build
+```
+
+브라우저에서 http://localhost 접속
+
+## API
+
+| Method | Path | 설명 |
+|--------|------|------|
+| GET | `/api/health` | 헬스체크 |
+| GET | `/api/guides?category=free_quest` | 가이드 목록 |
+| GET | `/api/guides/{slug}` | 가이드 상세 (페이즈·행동표·준비항목) |
+
+## 프로젝트 구조
+
 ```
 .
-├── backend
-│   ├── Dockerfile
-│   ├── go.mod
-│   └── main.go
-├── db
-│   └── password.txt
-├── docker-compose.yaml
-├── proxy
-│   ├── conf
-│   └── Dockerfile
-└── README.md
+├── backend/          # Go API 서버
+├── frontend/         # 정적 웹 UI
+├── proxy/            # Nginx (정적 파일 + API 프록시)
+├── db/               # DB 비밀번호
+└── docker-compose.yaml
 ```
 
-[_.docker/docker-compose.yaml_](.docker/docker-compose.yaml)
-```
-services:
-  backend:
-    build: backend
-    ...
-  db:
-    image: mariadb
-    ...
-  proxy:
-    build: proxy
-    ports:
-    - 8080:80
-    ...
-```
-The compose file defines an application with three services `proxy`, `backend` and `db`.
-When deploying the application, docker-compose maps port 80 of the proxy service container to port 8080 of the host as specified in the file.
-Make sure port 8080 on the host is not already being in use.
+## 중지
 
-## Deploy with docker-compose
-
+```bash
+docker-compose down
 ```
-$ docker-compose up -d
-Creating network "compose-dev-env_default" with the default driver
-Creating volume "compose-dev-env_db-data" with default driver
-Building backend
-Step 1/8 : FROM golang:1.13-alpine AS build
-1.13-alpine: Pulling from library/golang
-...
-Successfully built 5f7c899f9b49
-Creating compose-dev-env_db_1 ... done
-Creating compose-dev-env_backend_1 ... done
-Creating compose-dev-env_proxy_1   ... done
-```
-
-## Expected result
-
-Listing containers must show three containers running and the port mapping as below:
-```
-$ docker ps
-CONTAINER ID        IMAGE               COMMAND                  CREATED             STATUS              PORTS                  NAMES
-d6752b317e6d   compose-dev-env_proxy                 "nginx -g 'daemon of…"   About a minute ago   Up About a minute   0.0.0.0:8080->80/tcp, :::80->80/tcp   compose-dev-env_proxy_1
-70bf9182ea52   compose-dev-env_backend               "/server"                About a minute ago   Up About a minute   8000/tcp                            compose-dev-env_backend_1
-c67de604799d   mariadb                               "docker-entrypoint.s…"   About a minute ago   Up About a minute   3306/tcp                            compose-dev-env_db_1
-```
-
-After the application starts, navigate to `http://localhost:8080` in your web browser or run:
-```
-$ curl localhost:8080
-["Blog post #0","Blog post #1","Blog post #2","Blog post #3","Blog post #4"]
-```
-
-Stop and remove the containers
-```
-$ docker-compose down
-```
-
